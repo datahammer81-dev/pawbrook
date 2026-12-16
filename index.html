@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#2f4a3c">
+  <meta name="description" content="Pawbrook is a quiet game about living with a dog or a cat.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pawbrook">
+  <meta name="format-detection" content="telephone=no">
+  <title>Pawbrook</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-row">
+        <div>
+          <h1 id="hud-name">Pawbrook</h1>
+          <p id="hud-sub">A quiet house</p>
+        </div>
+        <div>
+          <div id="hud-money">0 clovers</div>
+          <div id="hud-bond"></div>
+        </div>
+      </div>
+      <div id="meters" class="meters" hidden></div>
+    </header>
+    <div id="stage">
+      <canvas id="bg" aria-hidden="true"></canvas>
+      <canvas id="fg" aria-label="Your pet's room"></canvas>
+      <div id="bubble" hidden><span id="bubble-text"></span></div>
+      <div id="dock" hidden></div>
+      <div id="tutorial" hidden>
+        <div class="tut-card">
+          <p class="tut-step" id="tut-count"></p>
+          <h2 id="tut-title"></h2>
+          <p id="tut-body"></p>
+          <div class="row">
+            <button id="tut-skip" type="button" class="ghost">Skip</button>
+            <button id="tut-extra" type="button" class="primary" hidden>Feed</button>
+            <button id="tut-next" type="button" class="primary">Next</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <section id="kennel" hidden aria-label="Kennel"></section>
+    <nav id="nav" aria-label="Main"></nav>
+    <div id="sheet" hidden>
+      <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <div class="sheet-head">
+          <h2 id="sheet-title"></h2>
+          <button id="sheet-close" type="button">Close</button>
+        </div>
+        <div id="sheet-body"></div>
+      </div>
+    </div>
+    <div id="modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <h2 id="modal-title"></h2>
+        <p id="modal-body"></p>
+        <ul id="modal-lines"></ul>
+        <div id="modal-actions" class="row"></div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
