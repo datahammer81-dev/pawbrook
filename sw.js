@@ -1,5 +1,5 @@
 /* Relative cache so Pawbrook works on a GitHub Pages subpath. */
-const CACHE = "pawbrook-v4";
+const CACHE = "pawbrook-v5";
 const BASE = new URL("./", self.location);
 
 const ASSETS = [

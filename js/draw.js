@@ -444,15 +444,33 @@ function paintFront(fg, view, bw, bh) {
   if (view.pet && view.anim && !view.hidePet) {
     drawPet(ctx, view.pet, view.anim, view.anim.x, view.anim.y, view.petScale, view.now, view.debugZones);
   }
-  if (view.scene === "bath") paintBathFront(ctx, view);
   if (fx.suds) {
     for (const s of fx.suds) {
       if (!s.on) continue;
       ctx.save();
-      ctx.globalAlpha = Math.max(0.28, Math.min(0.92, s.life));
+      ctx.globalAlpha = Math.max(0.22, Math.min(0.9, s.life));
       bubble(ctx, s.x, s.y, s.r * 0.72);
       bubble(ctx, s.x - s.r * 0.45, s.y + s.r * 0.18, s.r * 0.42);
       bubble(ctx, s.x + s.r * 0.38, s.y - s.r * 0.12, s.r * 0.36);
+      ctx.restore();
+    }
+  }
+  if (view.scene === "bath") paintBathFront(ctx, view);
+  if (fx.drops) {
+    for (const drop of fx.drops) {
+      if (!drop.on) continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - drop.age / drop.life);
+      ctx.strokeStyle = "rgba(150, 206, 220, 0.95)";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(drop.x, drop.y);
+      ctx.lineTo(drop.x + drop.vx * 0.05, drop.y + 11);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(236, 248, 250, 0.95)";
+      ctx.beginPath();
+      ctx.ellipse(drop.x, drop.y, 2.4, 3.6, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -570,31 +588,55 @@ function bathRimPath(ctx, view, rimY) {
 function paintBathFront(ctx, view) {
   const img = sceneImage("bg-bath");
   const rimY = stageAnchor("bath", view.w, view.h).rimY;
-  let dip = 12;
   if (img) {
     ctx.save();
-    dip = bathRimPath(ctx, view, rimY);
+    bathRimPath(ctx, view, rimY);
     ctx.clip();
     drawCover(ctx, img, view.w, view.h);
     tint(ctx, view.w, view.h, view.bucket);
     ctx.restore();
   }
+  const bath = view.fx && view.fx.bath;
+  if (!bath) return;
+  const foam = bath.rinsed && !bath.rinsing ? Math.max(0, 0.35 - bath.dry) : bath.scrub > 0 || bath.soapy ? 1 : 0.15;
+  if (foam <= 0.02) return;
   const foamX = view.petX || view.w * 0.5;
-  const foamY = rimY + dip * 0.15;
-  ctx.fillStyle = "rgba(232, 244, 242, 0.34)";
+  const foamY = rimY - 10;
+  ctx.save();
   ctx.beginPath();
-  ctx.ellipse(foamX, foamY - 8, view.w * 0.26, 14, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255, 252, 246, 0.62)";
-  ctx.beginPath();
-  ctx.ellipse(foamX, foamY, view.w * 0.30, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,0.78)";
-  for (const [dx, dy, r] of [[-34, -2, 7], [-14, 4, 9], [6, -1, 8], [24, 5, 7], [38, -3, 6], [-2, -8, 5], [14, 8, 5]]) {
-    ctx.beginPath();
-    ctx.arc(foamX + dx, foamY + dy, r, 0, Math.PI * 2);
-    ctx.fill();
+  ctx.ellipse(foamX, rimY - 18, view.w * 0.34, 28, 0, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.globalAlpha = 0.55 * foam;
+  const puffs = [
+    [-46, 2, 11], [-28, -4, 13], [-10, 3, 12], [8, -3, 14], [26, 2, 12], [44, -2, 10],
+    [-36, 8, 8], [-16, 9, 9], [4, 8, 8], [22, 9, 8], [-2, -8, 7], [16, -7, 6],
+  ];
+  for (const [dx, dy, r] of puffs) bubble(ctx, foamX + dx, foamY + dy, r * (0.75 + foam * 0.25));
+  ctx.restore();
+}
+
+let wetCanvas = null;
+
+function drawWetSprite(ctx, img, dx, dy, drawW, drawH, wet) {
+  const w = Math.max(1, Math.ceil(drawW));
+  const h = Math.max(1, Math.ceil(drawH));
+  if (!wetCanvas) wetCanvas = document.createElement("canvas");
+  if (wetCanvas.width !== w || wetCanvas.height !== h) {
+    wetCanvas.width = w;
+    wetCanvas.height = h;
   }
+  const t = wetCanvas.getContext("2d");
+  t.setTransform(1, 0, 0, 1, 0, 0);
+  t.clearRect(0, 0, w, h);
+  t.drawImage(img, 0, 0, w, h);
+  t.globalCompositeOperation = "source-atop";
+  t.fillStyle = "rgba(92, 148, 164, " + (0.10 + 0.12 * Math.min(1, wet)) + ")";
+  t.fillRect(0, 0, w, h);
+  t.globalCompositeOperation = "source-over";
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.drawImage(wetCanvas, dx, dy, drawW, drawH);
+  ctx.restore();
 }
 
 function bubble(ctx, x, y, r) {
@@ -627,6 +669,7 @@ function drawWalker(ctx, x, y) {
 }
 
 function isSimple(view) {
+  if (view.scene === "bath") return false;
   if (view.scene !== "room" && view.scene !== "kennel") return false;
   const fx = view.fx || {};
   if (fx.brush || fx.ball || fx.laser || fx.feather || fx.rope || fx.path || fx.token || fx.agRadius) return false;
@@ -686,13 +729,7 @@ export function drawPet(ctx, pet, anim, x, y, scale, now, debugZones) {
     const dx = -drawW * pawX;
     const dy = -drawH * ANCHOR_Y;
     ctx.drawImage(img, dx, dy, drawW, drawH);
-    if (anim.wet) {
-      ctx.save();
-      ctx.globalAlpha = 0.18 * Math.min(1, anim.wet);
-      ctx.fillStyle = "#d7eef4";
-      ctx.fillRect(dx, dy, drawW, drawH);
-      ctx.restore();
-    }
+    if (anim.wet) drawWetSprite(ctx, img, dx, dy, drawW, drawH, anim.wet);
   } else {
     ctx.fillStyle = "#e2a84a";
     ctx.beginPath();

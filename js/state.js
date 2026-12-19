@@ -436,13 +436,13 @@ export function brushAmount(pet, amount) {
 export function finishBath(pet) {
   pet.needs.clean = 100;
   const love = pet.personality.bath || 1;
-  const happyDelta = love >= 1 ? 8 : love >= 0.7 ? 3 : -4;
+  const happyDelta = love >= 1 ? 8 : love >= 0.7 ? 3 : 1;
   pet.needs.happy = clamp(pet.needs.happy + happyDelta);
   pet.bond = clamp(pet.bond + 2);
   pet.needs.energy = clamp(pet.needs.energy - 4);
-  return happyDelta >= 0
+  return love >= 0.7
     ? `${pet.name} shakes dry, pleased.`
-    : `${pet.name} is clean, and deeply offended.`;
+    : `${pet.name} is clean, and only a little offended.`;
 }
 
 export function nap(pet, now) {

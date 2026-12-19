@@ -74,7 +74,8 @@ const TUTORIAL = [
 ];
 
 const suds = Array.from({ length: 36 }, () => ({ on: false, x: 0, y: 0, r: 12, life: 1 }));
-const sparkles = Array.from({ length: 8 }, () => ({ on: false, x: 0, y: 0, age: 0, life: 0.45 }));
+const drops = Array.from({ length: 28 }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, age: 0, life: 0.4 }));
+const sparkles = Array.from({ length: 14 }, () => ({ on: false, x: 0, y: 0, age: 0, life: 0.45 }));
 const confetti = Array.from({ length: 18 }, () => ({ on: false, x: 0, y: 0, age: 0, life: 1.2, color: "#d4784a", vy: 40 }));
 const view = { fx: {} };
 const ballFx = { x: 0, y: 0, kind: "ball" };
@@ -337,6 +338,7 @@ function clearFx() {
   feather.on = false;
   rope.on = false;
   for (const sud of suds) sud.on = false;
+  for (const drop of drops) drop.on = false;
 }
 
 function later(fn, ms) {
@@ -782,19 +784,25 @@ function enterBath() {
   clearFx();
   mode = freshMode();
   mode.name = "bath";
-  bath = { scrub: 0, rinsing: false, rinsed: false, nagged: false, drying: false, dry: 0 };
+  bath = {
+    scrub: 0, rinsing: false, rinsed: false, nagged: false, drying: false, dry: 0,
+    soapy: false, rinseT: 0, sparkled: false, px: null, py: null, prompt: "",
+  };
   const pet = activePet(state);
   setDock(bathDock());
   positionPet(true);
   syncAll();
   syncTutorial();
   if (left) say("You left the ring.");
-  else say(pet && pet.personality.bath < 0.7 ? `${pet.name} is already suspicious.` : "Soap, scrub, rinse, then towel dry.");
+  else if (pet && pet.needs.clean >= 96) say(`${pet.name} is already clean. A bath is still fine.`);
+  else if (pet && pet.personality.bath < 0.7) say(`${pet.name} is already suspicious. Tap Soap.`);
+  else say("Tap Soap, then rub to lather up.");
+  paintBathTools();
 }
 
 function bathDock() {
   return el("div", { class: "dock-card stack" }, [
-    el("p", { id: "bath-status", class: "hint", text: "Scrub 0% · Suds 0" }),
+    el("p", { id: "bath-status", class: "hint", text: "Tap Soap, then rub to lather up." }),
     el("div", { class: "row" }, [
       el("button", { id: "soap", class: "primary", type: "button", text: "Soap", onclick: onSoap }),
       el("button", { id: "rinse", type: "button", text: "Rinse", onclick: onRinse }),
@@ -805,51 +813,101 @@ function bathDock() {
   ]);
 }
 
-function onSoap() {
+function sudCount() {
+  let count = 0;
+  for (const sud of suds) if (sud.on) count += 1;
+  return count;
+}
+
+function bathPrompt() {
+  if (!bath) return "";
+  if (!bath.soapy) return "Tap Soap, then rub to lather up.";
+  if (bath.rinsing) return "Rinse off the suds.";
+  if (!bath.rinsed && bath.scrub < 1) return `Rub to lather up · Scrub ${Math.round(bath.scrub * 100)}%`;
+  if (!bath.rinsed) return `Rinse off the suds. · Scrub ${Math.round(bath.scrub * 100)}%`;
+  if (!bath.drying) return "Towel dry!";
+  if (bath.dry < 1) return `Towel dry! · Towel ${Math.round(bath.dry * 100)}%`;
+  return "All clean. Tap Done.";
+}
+
+function paintBathTools() {
+  if (!bath) return;
+  const soap = document.getElementById("soap");
+  const rinse = document.getElementById("rinse");
+  const towel = document.getElementById("towel");
+  const done = document.getElementById("bath-done");
+  if (!soap || !rinse || !towel || !done) return;
+  for (const btn of [soap, rinse, towel, done]) {
+    btn.classList.remove("primary", "next");
+  }
+  let next = null;
+  if (!bath.soapy) next = soap;
+  else if (bath.dry >= 0.7 && bath.drying) next = done;
+  else if (bath.rinsed) next = towel;
+  else if (bath.scrub >= 0.7) next = rinse;
+  if (next) next.classList.add("next");
+  const status = document.getElementById("bath-status");
+  const text = bathPrompt();
+  if (status && status.textContent !== text) status.textContent = text;
+}
+
+function placeSuds(limit) {
+  const rimY = stageAnchor("bath", layout.w, layout.h).rimY;
   let added = 0;
   for (const sud of suds) {
     if (sud.on) continue;
     sud.on = true;
-    const rimY = stageAnchor("bath", layout.w, layout.h).rimY;
-    sud.x = layout.petX + (Math.random() * 72 - 36);
-    sud.y = rimY - 58 + Math.random() * 50;
-    sud.r = 8 + Math.random() * 7;
+    sud.x = layout.petX + (Math.random() * 88 - 44);
+    sud.y = Math.min(rimY - 14, layout.petY - 78 + Math.random() * 52);
+    sud.r = 7 + Math.random() * 7;
     sud.life = 1;
     added += 1;
-    if (added >= 10) break;
+    if (added >= limit) break;
   }
-  say(added ? "Suds." : "Plenty of soap already.");
+  return added;
+}
+
+function onSoap() {
+  if (!bath || bath.rinsing || bath.rinsed) { say(bath && bath.rinsed ? "Already rinsed." : "Rinse is still going."); return; }
+  const added = placeSuds(bath.soapy ? 4 : 12);
+  bath.soapy = true;
+  say(added ? "Rub to lather up." : "Plenty of soap already. Rub to lather up.");
   if (added) chirp("splash");
+  paintBathTools();
   wake(500);
 }
 
 function onRinse() {
-  let count = 0;
-  for (const sud of suds) if (sud.on) count += 1;
-  if (count < 4) { say("Add soap first."); return; }
+  if (!bath) return;
+  if (!bath.soapy || sudCount() < 1) { say("Tap Soap, then rub to lather up."); return; }
+  if (bath.scrub < 0.7) { say("Rub to lather up a little more."); paintBathTools(); return; }
+  if (bath.rinsed) { say("Already rinsed. Towel dry!"); return; }
   bath.rinsing = true;
-  bath.rinsed = true;
-  say("Rinsing.");
-  wake(2200);
+  bath.rinseT = 0;
+  say("Rinse off the suds.");
+  chirp("splash");
+  spray(layout.petX, layout.petY - 110, 16);
+  spray(layout.petX - 24, layout.petY - 70, 6);
+  spray(layout.petX + 24, layout.petY - 70, 6);
+  paintBathTools();
+  wake(1600);
 }
 
 function onTowel() {
-  if (!bath || !bath.rinsed) { say("Rinse first."); return; }
-  let count = 0;
-  for (const sud of suds) if (sud.on) count += 1;
-  if (count > 2 || bath.rinsing) { say("Wait for the rinse to finish."); return; }
+  if (!bath || bath.rinsing) { say("Rinse off the suds first."); return; }
+  if (!bath.rinsed) { say("Rinse off the suds first."); return; }
+  for (const sud of suds) sud.on = false;
   bath.drying = true;
-  say("Rub the towel over the wet coat.");
+  say("Towel dry!");
   chirp("towel");
+  paintBathTools();
   wake(500);
 }
 
 function onBathDone() {
-  let count = 0;
-  for (const sud of suds) if (sud.on) count += 1;
-  if (!bath || bath.scrub < 0.55) { say("Scrub the suds around a little more."); return; }
-  if (!bath.rinsed || count > 4) { say("Rinse the suds off first."); return; }
-  if (!bath.drying || bath.dry < 0.7) { say("Towel them dry first."); return; }
+  if (!bath || bath.scrub < 0.7) { say("Rub to lather up a little more."); return; }
+  if (!bath.rinsed || sudCount() > 0 || bath.rinsing) { say("Rinse off the suds first."); return; }
+  if (!bath.drying || bath.dry < 0.7) { say("Towel dry first."); return; }
   const note = finishBath(activePet(state));
   for (const sud of suds) sud.on = false;
   play("chime", state.sound);
@@ -858,35 +916,109 @@ function onBathDone() {
   say(note);
 }
 
+function bathHit(p) {
+  const pet = focusPet();
+  const breed = pet ? breedById(pet.breed) : null;
+  const spriteH = 198 * (layout.scale || 1) * (breed ? breed.size : 1);
+  const rimY = stageAnchor("bath", layout.w, layout.h).rimY;
+  const reachX = Math.max(78, spriteH * 0.48);
+  const top = layout.petY - spriteH * 0.92;
+  const bottom = Math.max(layout.petY + 18, rimY + 16);
+  if (p.y >= top && p.y <= bottom && Math.abs(p.x - layout.petX) <= reachX) return true;
+  const tubX = (p.x - layout.w * 0.5) / (layout.w * 0.42);
+  const tubY = (p.y - (rimY - 24)) / 70;
+  return tubX * tubX + tubY * tubY <= 1;
+}
+
+function spray(x, y, n) {
+  let made = 0;
+  for (const drop of drops) {
+    if (drop.on) continue;
+    drop.on = true;
+    drop.x = x + (Math.random() * 36 - 18);
+    drop.y = y + (Math.random() * 16 - 8);
+    drop.vx = Math.random() * 40 - 20;
+    drop.vy = 50 + Math.random() * 70;
+    drop.age = 0;
+    drop.life = 0.35 + Math.random() * 0.25;
+    made += 1;
+    if (made >= n) break;
+  }
+}
+
 function bathMove(p) {
   if (!bath) return;
+  const moved = bath.px == null ? 0 : Math.hypot(p.x - bath.px, p.y - bath.py);
+  bath.px = p.x;
+  bath.py = p.y;
+  if (!bathHit(p)) {
+    wake(280);
+    return;
+  }
   if (bath.drying) {
-    const local = toLocal(p.x, p.y);
-    if (zoneAt(local.x, local.y, anim.pose) || Math.hypot(local.x, local.y + 50) < 70) {
-      bath.dry = Math.min(1, bath.dry + 0.045);
+    if (moved > 0) {
+      bath.dry = Math.min(1, bath.dry + moved / 380);
       if (anim) anim.wet = Math.max(0, 1 - bath.dry);
       chirp("towel");
+      if (bath.dry >= 1 && !bath.sparkled) finishDry();
+      paintBathTools();
     }
     wake(400);
     return;
   }
-  let hit = 0;
-  let any = false;
-  for (const sud of suds) {
-    if (!sud.on) continue;
-    any = true;
-    if (Math.hypot(sud.x - p.x, sud.y - p.y) < 44) {
-      sud.x += (p.x - sud.x) * 0.3;
-      sud.y += (p.y - sud.y) * 0.3;
-      hit += 1;
-    }
+  if (bath.rinsing) {
+    bath.rinseT += moved / 260;
+    spray(p.x, p.y, 2);
+    chirp("splash");
+    wake(400);
+    return;
   }
-  if (hit > 0) bath.scrub = Math.min(1, bath.scrub + 0.04);
-  else if (!any && !bath.nagged) {
-    bath.nagged = true;
-    say("Soap first.");
+  if (bath.rinsed) {
+    if (!bath.nagged) {
+      bath.nagged = true;
+      say("Towel dry!");
+    }
+    wake(280);
+    return;
+  }
+  if (!bath.soapy) {
+    if (!bath.nagged) {
+      bath.nagged = true;
+      say("Tap Soap, then rub to lather up.");
+    }
+    wake(280);
+    return;
+  }
+  if (moved > 0) {
+    bath.scrub = Math.min(1, bath.scrub + moved / 420);
+    if (bath.scrub > 0.35 && sudCount() < 16) placeSuds(2);
+    for (const sud of suds) {
+      if (!sud.on) continue;
+      if (Math.hypot(sud.x - p.x, sud.y - p.y) < 78) {
+        sud.x += (p.x - sud.x) * 0.22;
+        sud.y += (p.y - sud.y) * 0.22;
+      }
+    }
+    if (bath.scrub >= 1) paintBathTools();
   }
   wake(500);
+}
+
+function finishDry() {
+  bath.sparkled = true;
+  bath.dry = 1;
+  if (anim) {
+    anim.wet = 0;
+    anim.pose = "shake";
+    anim.holdUntil = performance.now() + 700;
+    anim.happyEyes = 1;
+  }
+  for (let i = 0; i < 10; i++) {
+    sparkle(layout.petX + (i - 5) * 12, layout.petY - 78 - (i % 3) * 10);
+  }
+  for (const bit of sparkles) if (bit.on) bit.life = 2.4;
+  chirp("happy");
+  paintBathTools();
 }
 
 function openPlayPicker(prowl) {
@@ -2106,6 +2238,7 @@ function onPointerDown(event) {
     say("Yawn.");
   }
   lookAt(point.x, point.y);
+  if (mode.name === "bath") bathMove(point);
 }
 
 function onPointerMove(event) {
@@ -2134,6 +2267,10 @@ function onPointerUp(event) {
   const g = classify(gesture);
   pointerDown = false;
   pointerId = null;
+  if (bath) {
+    bath.px = null;
+    bath.py = null;
+  }
   activeUntil = performance.now() + 700;
   mode.drawing = false;
   handleUp(g);
@@ -2412,15 +2549,34 @@ function stepAnim(now, dt) {
 
 function stepFx(dt) {
   if (bath?.rinsing) {
+    bath.rinseT += dt;
+    const gone = Math.min(1, bath.rinseT / 0.8);
     let any = false;
     for (const sud of suds) {
       if (!sud.on) continue;
-      any = true;
-      sud.life -= dt * 0.9;
-      sud.y += dt * 32;
-      if (sud.life <= 0) sud.on = false;
+      sud.life = Math.max(0, 1 - gone);
+      sud.y += dt * 26;
+      sud.r = Math.max(2, sud.r - dt * 6);
+      if (sud.life <= 0.04 || gone >= 1) sud.on = false;
+      else any = true;
     }
-    if (!any) bath.rinsing = false;
+    if (Math.random() < 0.55) spray(layout.petX + (Math.random() * 50 - 25), layout.petY - 100, 1);
+    if (!any || gone >= 1) {
+      for (const sud of suds) sud.on = false;
+      bath.rinsing = false;
+      bath.rinsed = true;
+      bath.nagged = false;
+      say("Towel dry!");
+      paintBathTools();
+    }
+  }
+  for (const drop of drops) {
+    if (!drop.on) continue;
+    drop.age += dt;
+    drop.x += drop.vx * dt;
+    drop.y += drop.vy * dt;
+    drop.vy += 180 * dt;
+    if (drop.age >= drop.life) drop.on = false;
   }
   for (const bit of sparkles) {
     if (!bit.on) continue;
@@ -2458,12 +2614,7 @@ function refreshBath() {
   const now = performance.now();
   if (now - statusAt < 180) return;
   statusAt = now;
-  let count = 0;
-  for (const sud of suds) if (sud.on) count += 1;
-  const text = bath.drying
-    ? `Scrub ${Math.round(bath.scrub * 100)}% · Towel ${Math.round(bath.dry * 100)}%`
-    : `Scrub ${Math.round(bath.scrub * 100)}% · Suds ${count}`;
-  if (node.textContent !== text) node.textContent = text;
+  paintBathTools();
 }
 
 function fillView(now) {
@@ -2495,11 +2646,22 @@ function fillView(now) {
   view.artGen = artGeneration();
   view.hidePet = mode.name === "walk" && !mode.walk?.running;
   if (anim) {
-    if (mode.name === "bath" && bath && !bath.drying) anim.wet = bath.rinsed ? 1 : 0.55;
-    else if (mode.name === "bath" && bath && bath.drying) anim.wet = Math.max(0, 1 - bath.dry);
+    if (mode.name === "bath" && bath && bath.drying) anim.wet = Math.max(0, 1 - bath.dry);
+    else if (mode.name === "bath" && bath && bath.rinsed) anim.wet = 1;
+    else if (mode.name === "bath" && bath && bath.soapy) anim.wet = 0.55;
+    else if (mode.name === "bath") anim.wet = 0.2;
   }
   const fx = view.fx;
   fx.suds = mode.name === "bath" ? suds : null;
+  fx.drops = mode.name === "bath" ? drops : null;
+  fx.bath = mode.name === "bath" && bath ? {
+    soapy: bath.soapy,
+    scrub: bath.scrub,
+    rinsing: bath.rinsing,
+    rinsed: bath.rinsed,
+    drying: bath.drying,
+    dry: bath.dry,
+  } : null;
   fx.sparkles = sparkles;
   fx.confetti = confetti;
   fx.ball = action && action.type === "toss" ? ballFx : null;
@@ -2543,6 +2705,7 @@ function isBusy() {
   if (mode.name === "walk" && mode.walk?.pauseUntil && performance.now() < mode.walk.pauseUntil) return true;
   if (mode.name === "contest" && mode.kind === "agility" && mode.running && mode.ag && !mode.ag.resolved) return true;
   if (bath?.rinsing) return true;
+  for (const drop of drops) if (drop.on) return true;
   if (anim?.holdUntil && performance.now() < anim.holdUntil) return true;
   for (const bit of sparkles) if (bit.on) return true;
   for (const bit of confetti) if (bit.on) return true;
