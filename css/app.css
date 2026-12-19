@@ -66,9 +66,17 @@ input, textarea {
 }
 
 #hud {
-  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
   background: var(--card);
   border-bottom: 2px solid var(--line);
+}
+
+.hud-side { text-align: right; }
+#sound-chip {
+  min-height: 32px;
+  padding: 2px 10px;
+  margin-bottom: 2px;
+  font-size: 12px;
 }
 
 .hud-row {
@@ -78,7 +86,7 @@ input, textarea {
   gap: 8px;
 }
 
-#hud-name { margin: 0; font-size: 20px; letter-spacing: -0.03em; }
+#hud-name { margin: 0; font-size: 18px; letter-spacing: -0.03em; }
 #hud-sub { margin: 0; color: var(--moss); font-size: 13px; }
 #hud-money, #hud-bond { font-size: 13px; font-weight: 700; }
 
@@ -86,7 +94,7 @@ input, textarea {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .meter span { display: block; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -106,7 +114,7 @@ input, textarea {
 .meter[data-k="energy"] i { background: var(--sage); }
 
 #stage {
-  flex: 1.15 1 0;
+  flex: 1.35 1 0;
   min-height: 0;
   position: relative;
   touch-action: none;
@@ -217,6 +225,21 @@ input, textarea {
   text-align: left;
   border-radius: 14px;
   width: 100%;
+}
+
+.breed-pick, .shop-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pet-thumb {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex: 0 0 auto;
+  background: #f3e6d0;
+  border-radius: 12px;
 }
 
 .shop-row {

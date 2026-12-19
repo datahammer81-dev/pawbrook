@@ -1,0 +1,233 @@
+{
+  "name": "Pawbrook illustrated art pack",
+  "version": 1,
+  "format": "WebP",
+  "style": "Warm hand-painted cozy storybook illustration, soft warm lighting, delicate warm brown outlines",
+  "pets": [
+    {
+      "breed_id": "butter",
+      "species": "dog",
+      "display_name": "Butter Mutt",
+      "default_coat": "Honey: warm golden-honey coat, cream chest/belly, floppy ears, curled tail",
+      "file": "pets/butter.webp",
+      "width": 515,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 47722
+    },
+    {
+      "breed_id": "pocket",
+      "species": "dog",
+      "display_name": "Pocket Herder",
+      "default_coat": "Black-tan: black coat with tan markings, upright pointed ears, short tail, small",
+      "file": "pets/pocket.webp",
+      "width": 386,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 33518
+    },
+    {
+      "breed_id": "cloud",
+      "species": "dog",
+      "display_name": "Cloud Hound",
+      "default_coat": "Cloud: fluffy cream-white coat, tiny hidden ears, pom-pom tail, large",
+      "file": "pets/cloud.webp",
+      "width": 564,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 40654
+    },
+    {
+      "breed_id": "river",
+      "species": "dog",
+      "display_name": "River Retriever",
+      "default_coat": "Chestnut: wavy chestnut coat, floppy ears, feathered tail",
+      "file": "pets/river.webp",
+      "width": 586,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 44898
+    },
+    {
+      "breed_id": "dusk",
+      "species": "dog",
+      "display_name": "Dusk Terrier",
+      "default_coat": "Pepper: salt-and-pepper gray wiry coat with beard, pointed ears, stub tail, short legs",
+      "file": "pets/dusk.webp",
+      "width": 493,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 65608
+    },
+    {
+      "breed_id": "meadow",
+      "species": "dog",
+      "display_name": "Meadow Spaniel",
+      "default_coat": "Liver: liver-brown coat, long floppy ears, feathered chest and tail",
+      "file": "pets/meadow.webp",
+      "width": 545,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 51256
+    },
+    {
+      "breed_id": "lantern",
+      "species": "cat",
+      "display_name": "Lantern Shorthair",
+      "default_coat": "Lantern: orange coat, cream chest, pointed ears, question-mark tail, amber eyes",
+      "file": "pets/lantern.webp",
+      "width": 525,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 38566
+    },
+    {
+      "breed_id": "ink",
+      "species": "cat",
+      "display_name": "Ink Spot",
+      "default_coat": "Tuxedo: black coat with white shirtfront, muzzle and paws, pointed ears, slim tail",
+      "file": "pets/ink.webp",
+      "width": 472,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 28916
+    },
+    {
+      "breed_id": "pebble",
+      "species": "cat",
+      "display_name": "Pebble Fold",
+      "default_coat": "Pebble: gray coat, folded ears, slim tail, round",
+      "file": "pets/pebble.webp",
+      "width": 408,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 37954
+    },
+    {
+      "breed_id": "moss",
+      "species": "cat",
+      "display_name": "Moss Longhair",
+      "default_coat": "Cream: long cream fur, pointed ears, plume tail",
+      "file": "pets/moss.webp",
+      "width": 473,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 38828
+    },
+    {
+      "breed_id": "stripe",
+      "species": "cat",
+      "display_name": "Stripe Alley",
+      "default_coat": "Tabby: brown mackerel tabby stripes, pointed ears, question-mark tail, green eyes",
+      "file": "pets/stripe.webp",
+      "width": 473,
+      "height": 512,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9688,
+        "note": "bottom-center; paws sit 16px above bottom edge, horizontally centered on the paw/foot centroid"
+      },
+      "bytes": 50088
+    }
+  ],
+  "scenes": [
+    {
+      "scene": "home",
+      "file": "scenes/bg-home.webp",
+      "width": 720,
+      "height": 1280,
+      "used_for_game_scenes": [
+        "room (home)",
+        "kennel"
+      ],
+      "bytes": 213050
+    },
+    {
+      "scene": "bath",
+      "file": "scenes/bg-bath.webp",
+      "width": 720,
+      "height": 1280,
+      "used_for_game_scenes": [
+        "bath"
+      ],
+      "bytes": 158638
+    },
+    {
+      "scene": "park",
+      "file": "scenes/bg-park.webp",
+      "width": 720,
+      "height": 1280,
+      "used_for_game_scenes": [
+        "yard (play)",
+        "meadow (disc contest)",
+        "map (walk)"
+      ],
+      "bytes": 254026
+    },
+    {
+      "scene": "contest",
+      "file": "scenes/bg-contest.webp",
+      "width": 720,
+      "height": 1280,
+      "used_for_game_scenes": [
+        "ring (agility / obedience contest)"
+      ],
+      "bytes": 256676
+    }
+  ],
+  "game_scene_mapping": {
+    "room": "bg-home",
+    "kennel": "bg-home",
+    "bath": "bg-bath",
+    "yard": "bg-park",
+    "meadow": "bg-park",
+    "map": "bg-park",
+    "ring": "bg-contest"
+  },
+  "notes": [
+    "Pets are full-body 3/4 view facing slightly right, one static pose each; default (first) coat of each breed.",
+    "Each pet sprite has a 16px transparent margin; feet baseline is 16px above the bottom edge. Draw with the anchor at the ground point.",
+    "Pets have relative sizes baked in loosely by the art; scale per breed using the size values in js/data.js if needed.",
+    "Backgrounds are 720x1280 (2x of 360x640 portrait); cover-fit to the canvas."
+  ]
+}

@@ -14,7 +14,8 @@ import {
   breedById,
   itemsForSale,
 } from "./data.js";
-import { hourBucket, paintWorld, zoneAt } from "./draw.js";
+import { artGeneration, loadArt, petSrc } from "./art.js";
+import { hourBucket, paintWorld, stageAnchor, zoneAt } from "./draw.js";
 import { fromCode, loadBest, persist, toCode } from "./save.js";
 import {
   activePet,
@@ -74,6 +75,7 @@ const TUTORIAL = [
 
 const suds = Array.from({ length: 36 }, () => ({ on: false, x: 0, y: 0, r: 12, life: 1 }));
 const sparkles = Array.from({ length: 8 }, () => ({ on: false, x: 0, y: 0, age: 0, life: 0.45 }));
+const confetti = Array.from({ length: 18 }, () => ({ on: false, x: 0, y: 0, age: 0, life: 1.2, color: "#d4784a", vy: 40 }));
 const view = { fx: {} };
 const ballFx = { x: 0, y: 0, kind: "ball" };
 const laser = { on: false, x: 0, y: 0, tx: 0, ty: 0 };
@@ -158,6 +160,10 @@ export async function start() {
   bind();
   measure();
   resetAnim();
+  loadArt(() => {
+    drawFrame(performance.now());
+    wake(500);
+  });
   if (!state.pets.length) enterKennel();
   else {
     enterHome(false);
@@ -181,6 +187,13 @@ function bind() {
   dom.fg.addEventListener("pointerup", onPointerUp, { passive: false });
   dom.fg.addEventListener("pointercancel", onPointerUp, { passive: false });
   dom.sheetClose.addEventListener("click", () => { closeSheet(); afterSheet(); });
+  const soundChip = document.getElementById("sound-chip");
+  if (soundChip) soundChip.addEventListener("click", () => {
+    state.sound = !state.sound;
+    syncSoundChip();
+    markDirty();
+    if (state.sound) chirp("tap");
+  });
   dom.tutNext.addEventListener("click", tutorialNext);
   dom.tutSkip.addEventListener("click", tutorialSkip);
   dom.tutExtra.addEventListener("click", () => showSheet("Cupboard", foodSheet()));
@@ -260,6 +273,11 @@ function resetAnim() {
     lookY: -30,
     holdUntil: 0,
     spinAngle: 0,
+    blush: 0,
+    tilt: 0,
+    pant: 0,
+    wet: 0,
+    face: 1,
   };
 }
 
@@ -270,19 +288,24 @@ function measure() {
   layout.h = h;
   const docked = !dom.dock.hidden;
   const tutoring = !dom.tutorial.hidden;
-  layout.scale = Math.max(0.72, Math.min(1.22, Math.min(w / 390, h / 520)));
-  let petX = w * 0.46;
-  let petY = h * 0.66;
-  if (docked) petY = h * 0.46;
-  else if (tutoring) petY = h * 0.38;
-  if (mode.name === "play" || (mode.name === "contest" && mode.kind === "disc")) petX = w * 0.32;
-  if (mode.name === "bath") petY = h * (docked ? 0.42 : 0.58);
-  if (mode.name === "kennel") petY = h * 0.62;
+  layout.scale = Math.max(0.62, Math.min(1.18, Math.min(w / 390, h / 560)));
+  const scene = mode.name === "walk" && mode.walk?.running ? "yard" : backdrop();
+  const anchor = stageAnchor(scene === "kennel" ? "room" : scene, w, h);
+  let petX = anchor.petX;
+  let petY = anchor.petY;
+  if (mode.name === "play" || (mode.name === "contest" && mode.kind === "disc")) petX = Math.min(petX, w * 0.38);
+  if (scene === "bath") {
+    const pet = focusPet();
+    const breed = pet ? breedById(pet.breed) : null;
+    const spriteH = 198 * layout.scale * (breed ? breed.size : 1);
+    petY = anchor.rimY + spriteH * 0.42;
+  } else if (docked) petY = Math.min(petY, h - 148);
+  else if (tutoring) petY = Math.min(petY, h * 0.68);
+  if (mode.name === "kennel") petY = Math.min(Math.max(petY, h * 0.72), h * 0.9);
   layout.petX = petX;
   layout.petY = petY;
-  const bowlY = Math.min(h * 0.8, petY + 8);
-  layout.food = { x: w * 0.15, y: bowlY, r: 42 };
-  layout.water = { x: w * 0.73, y: bowlY, r: 42 };
+  layout.food = { x: anchor.foodX || w * 0.18, y: Math.min(h - 18, (anchor.foodY || petY + 10)), r: 42 };
+  layout.water = { x: anchor.waterX || w * 0.82, y: Math.min(h - 18, (anchor.waterY || petY + 10)), r: 42 };
 }
 
 function positionPet(snap) {
@@ -382,6 +405,14 @@ function syncAll() {
   const out = dom.nav.querySelector('[data-nav="out"]');
   if (out) out.textContent = pet && pet.species === "cat" ? "Prowl" : "Walk";
   if (!(kennel && state.pets.length === 0)) dom.nav.hidden = false;
+  syncSoundChip();
+}
+
+function syncSoundChip() {
+  const chip = document.getElementById("sound-chip");
+  if (!chip) return;
+  chip.textContent = state.sound ? "Sound" : "Muted";
+  chip.setAttribute("aria-pressed", state.sound ? "true" : "false");
 }
 
 function syncHudSoon() {
@@ -516,11 +547,10 @@ function renderKennel() {
   const list = el("div", { class: "stack" });
   for (const breed of BREEDS) {
     if (breed.species !== draft.species) continue;
-    list.append(el("button", {
+    const pick = el("button", {
       type: "button",
-      class: "item" + (breed.id === draft.breed ? " on" : ""),
+      class: "item breed-pick" + (breed.id === draft.breed ? " on" : ""),
       "data-breed": breed.id,
-      text: breed.name,
       onclick: () => {
         draft.breed = breed.id;
         draft.species = breed.species;
@@ -529,7 +559,10 @@ function renderKennel() {
         renderKennel();
         wake(300);
       },
-    }));
+    });
+    const thumb = el("img", { class: "pet-thumb", src: petSrc(breed.id), alt: "" });
+    pick.append(thumb, el("span", { text: breed.name }));
+    list.append(pick);
   }
   root.append(list);
   const breed = breedById(draft.breed);
@@ -660,9 +693,9 @@ function doFeed(id) {
   closeSheet();
   afterSheet();
   say(res.note);
-  play("happy", state.sound);
+  play("munch", state.sound);
   anim.tx = layout.food.x;
-  anim.pose = "down";
+  anim.pose = "eat";
   anim.holdUntil = performance.now() + 1100;
   noteEvent("feed");
   markDirty();
@@ -681,7 +714,7 @@ function doDrink() {
   say(res.note);
   play("splash", state.sound);
   anim.tx = layout.water.x;
-  anim.pose = "down";
+  anim.pose = "drink";
   anim.holdUntil = performance.now() + 900;
   markDirty();
   syncAll();
@@ -733,6 +766,8 @@ function brushMove(p) {
   lastBrush = now;
   if (pet.needs.clean > 98) { say("Already sleek."); return; }
   brushAmount(pet, 2.4);
+  anim.happyEyes = Math.min(1, (anim.happyEyes || 0) + 0.12);
+  chirp("brush");
   syncHudSoon();
   markDirty();
   wake(400);
@@ -744,14 +779,14 @@ function enterBath() {
   clearFx();
   mode = freshMode();
   mode.name = "bath";
-  bath = { scrub: 0, rinsing: false, rinsed: false, nagged: false };
+  bath = { scrub: 0, rinsing: false, rinsed: false, nagged: false, drying: false, dry: 0 };
   const pet = activePet(state);
   setDock(bathDock());
   positionPet(true);
   syncAll();
   syncTutorial();
   if (left) say("You left the ring.");
-  else say(pet && pet.personality.bath < 0.7 ? `${pet.name} is already suspicious.` : "Soap, scrub, then rinse.");
+  else say(pet && pet.personality.bath < 0.7 ? `${pet.name} is already suspicious.` : "Soap, scrub, rinse, then towel dry.");
 }
 
 function bathDock() {
@@ -760,6 +795,7 @@ function bathDock() {
     el("div", { class: "row" }, [
       el("button", { id: "soap", class: "primary", type: "button", text: "Soap", onclick: onSoap }),
       el("button", { id: "rinse", type: "button", text: "Rinse", onclick: onRinse }),
+      el("button", { id: "towel", type: "button", text: "Towel", onclick: onTowel }),
       el("button", { id: "bath-done", type: "button", text: "Done", onclick: onBathDone }),
       el("button", { class: "ghost", type: "button", text: "Back", onclick: () => enterHome(false) }),
     ]),
@@ -771,9 +807,10 @@ function onSoap() {
   for (const sud of suds) {
     if (sud.on) continue;
     sud.on = true;
-    sud.x = layout.petX + (Math.random() * 84 - 42);
-    sud.y = layout.petY - 96 + Math.random() * 70;
-    sud.r = 11 + Math.random() * 10;
+    const rimY = stageAnchor("bath", layout.w, layout.h).rimY;
+    sud.x = layout.petX + (Math.random() * 72 - 36);
+    sud.y = rimY - 58 + Math.random() * 50;
+    sud.r = 8 + Math.random() * 7;
     sud.life = 1;
     added += 1;
     if (added >= 10) break;
@@ -793,11 +830,23 @@ function onRinse() {
   wake(2200);
 }
 
+function onTowel() {
+  if (!bath || !bath.rinsed) { say("Rinse first."); return; }
+  let count = 0;
+  for (const sud of suds) if (sud.on) count += 1;
+  if (count > 2 || bath.rinsing) { say("Wait for the rinse to finish."); return; }
+  bath.drying = true;
+  say("Rub the towel over the wet coat.");
+  chirp("towel");
+  wake(500);
+}
+
 function onBathDone() {
   let count = 0;
   for (const sud of suds) if (sud.on) count += 1;
   if (!bath || bath.scrub < 0.55) { say("Scrub the suds around a little more."); return; }
   if (!bath.rinsed || count > 4) { say("Rinse the suds off first."); return; }
+  if (!bath.drying || bath.dry < 0.7) { say("Towel them dry first."); return; }
   const note = finishBath(activePet(state));
   for (const sud of suds) sud.on = false;
   play("chime", state.sound);
@@ -808,6 +857,16 @@ function onBathDone() {
 
 function bathMove(p) {
   if (!bath) return;
+  if (bath.drying) {
+    const local = toLocal(p.x, p.y);
+    if (zoneAt(local.x, local.y, anim.pose) || Math.hypot(local.x, local.y + 50) < 70) {
+      bath.dry = Math.min(1, bath.dry + 0.045);
+      if (anim) anim.wet = Math.max(0, 1 - bath.dry);
+      chirp("towel");
+    }
+    wake(400);
+    return;
+  }
   let hit = 0;
   let any = false;
   for (const sud of suds) {
@@ -1010,6 +1069,7 @@ function beginToss(g) {
     travel: landingX - fromX,
     arc: 32 + loft * 84,
     landingX,
+    landingY: layout.petY - Math.min(46, distNorm * 38),
     caught: judged.caught,
     out: judged.out,
     petSpeed: 150 + (pet.fetch || 0) * 1.6 + pet.needs.energy * 0.35,
@@ -1032,7 +1092,8 @@ function stepToss(dt) {
     const dx = action.landingX - anim.x;
     const maxStep = action.petSpeed * dt;
     anim.x += Math.abs(dx) <= maxStep ? dx : Math.sign(dx) * maxStep;
-    anim.y = layout.petY;
+    const landY = action.landingY ?? layout.petY;
+    anim.y += (landY - anim.y) * Math.min(1, dt * 4);
     if (action.u >= 1) {
       action.phase = "wait";
       action.u = 0;
@@ -1047,6 +1108,11 @@ function stepToss(dt) {
       ballFx.x = anim.x + 22;
       ballFx.y = anim.y - 48;
       anim.x += (layout.petX - anim.x) * Math.min(1, dt * 3);
+      anim.y += (layout.petY - anim.y) * Math.min(1, dt * 3);
+    } else {
+      const hop = Math.abs(Math.sin(action.u * Math.PI * 2)) * 16 * (1 - action.u);
+      ballFx.x = action.landingX + action.u * 10;
+      ballFx.y = (action.landingY ?? layout.petY) - 6 - hop;
     }
     if (action.u >= 1) {
       const end = action.after;
@@ -1151,6 +1217,14 @@ function startWalk() {
     log: [],
     greeted: false,
   };
+  measure();
+  if (anim) {
+    anim.x = layout.petX;
+    anim.y = layout.petY;
+    anim.tx = layout.petX;
+    anim.ty = layout.petY;
+    anim.face = 1;
+  }
   renderWalkDock();
   wake(2000);
 }
@@ -1165,6 +1239,13 @@ function stepWalk(now, dt) {
     } else return;
   }
   walk.dist += walk.speed * dt;
+  if (anim) {
+    const u = Math.min(1, walk.dist / Math.max(1, walk.total));
+    anim.tx = layout.w * (0.28 + 0.42 * u);
+    anim.ty = layout.petY - Math.abs(Math.sin(walk.dist * 0.08)) * 7;
+    anim.face = 1;
+    anim.pose = "stand";
+  }
   const event = walk.events.find((item) => !item.done && walk.dist >= item.dist);
   if (event) {
     event.done = true;
@@ -1734,6 +1815,7 @@ function finishObedience() {
 }
 
 function showResult(result) {
+  burstConfetti();
   const title = result.kind === "disc" ? "Disc catch" : result.kind === "agility" ? "Agility" : "Trick show";
   const lines = [
     `Score ${result.score}`,
@@ -1813,6 +1895,7 @@ function openPets() {
   for (const pet of state.pets) {
     const breed = breedById(pet.breed);
     const row = el("div", { class: "shop-row" });
+    row.append(el("img", { class: "pet-thumb", src: petSrc(pet.breed), alt: "" }));
     const info = el("div");
     info.append(el("strong", { text: pet.name }));
     info.append(el("p", { text: `${breed.name} · ${pet.personality.label} · Bond ${Math.round(pet.bond)}` }));
@@ -2111,15 +2194,22 @@ function applyStroke(pet, zone) {
   pet.bond = clamp(pet.bond + 0.035 * mul);
   anim.wagSpeed = Math.min(3.4, (anim.wagSpeed || 1) + 0.22 * mul);
   anim.happyEyes = Math.min(1, (anim.happyEyes || 0) + 0.28);
+  anim.blush = Math.min(1, (anim.blush || 0) + (mul > 1.1 ? 0.34 : 0.16));
   if (zone === "ear") {
     anim.melt = Math.min(1, (anim.melt || 0) + 0.2);
+    anim.tilt = 1;
     if (anim.melt > 0.62) say(`${pet.name} leans into it.`);
+  } else if (zone === "chin") {
+    anim.tilt = -0.7;
+    anim.happyEyes = 1;
+  } else if (zone === "head") {
+    anim.tilt = 0.35;
   }
-  if (mul > 1.12) sparkle(anim.x, anim.y - 120 * layout.scale);
+  if (mul > 1.12) sparkle(anim.x + (zone === "chin" ? 16 : 0), anim.y - 120 * layout.scale);
   noteEvent("stroke");
   if (mode.name === "home") markDirty();
   syncHudSoon();
-  chirp("happy");
+  chirp(pet.species === "cat" && (zone === "chin" || zone === "ear") ? "purr" : "happy");
   wake(650);
 }
 
@@ -2149,7 +2239,9 @@ function belly(pet, mul) {
   pet.bond = clamp(pet.bond + 0.06 * mul);
   anim.happyEyes = 1;
   anim.melt = 1;
+  anim.blush = 1;
   anim.pose = "roll";
+  chirp(pet.species === "cat" ? "purr" : "happy");
   anim.holdUntil = performance.now() + 1400;
   say(`${pet.name}'s back foot starts going.`);
   noteEvent("stroke");
@@ -2286,8 +2378,18 @@ function stepAnim(now, dt) {
   }
   anim.melt = Math.max(0, (anim.melt || 0) - dt * 0.35);
   anim.happyEyes = Math.max(0, (anim.happyEyes || 0) - dt * 0.28);
+  anim.blush = Math.max(0, (anim.blush || 0) - dt * 0.4);
+  anim.tilt = (anim.tilt || 0) * Math.max(0, 1 - dt * 2.4);
+  const petNow = focusPet();
+  const wantPant = petNow && petNow.species === "dog" && ((anim.happyEyes || 0) > 0.45 || petNow.needs.energy < 28);
+  anim.pant = wantPant ? Math.min(1, (anim.pant || 0) + dt * 2) : Math.max(0, (anim.pant || 0) - dt * 1.4);
+  if (mode.name !== "bath") anim.wet = Math.max(0, (anim.wet || 0) - dt * 0.4);
   if (anim.wagSpeed > 1) anim.wagSpeed = Math.max(1, anim.wagSpeed - dt * 0.45);
   anim.lean *= Math.max(0, 1 - dt * 3);
+  if (anim.tx < anim.x - 2) anim.face = -1;
+  else if (anim.tx > anim.x + 2) anim.face = 1;
+  else if ((anim.lookX || 0) < -16) anim.face = -1;
+  else if ((anim.lookX || 0) > 16) anim.face = 1;
   if (anim.pose === "spin") anim.spinAngle = (anim.spinAngle || 0) + dt * 7.5;
   if (anim.holdUntil && now > anim.holdUntil) {
     anim.holdUntil = 0;
@@ -2323,6 +2425,28 @@ function stepFx(dt) {
     bit.y -= dt * 18;
     if (bit.age >= bit.life) bit.on = false;
   }
+  for (const bit of confetti) {
+    if (!bit.on) continue;
+    bit.age += dt;
+    bit.y += bit.vy * dt;
+    bit.x += Math.sin(bit.age * 6) * 12 * dt;
+    if (bit.age >= bit.life) bit.on = false;
+  }
+}
+
+function burstConfetti() {
+  const colors = ["#d4784a", "#c44b5a", "#e2b15a", "#6e8f72", "#f7f1e6"];
+  for (let i = 0; i < confetti.length; i++) {
+    const bit = confetti[i];
+    bit.on = true;
+    bit.x = layout.w * (0.15 + (i % 6) * 0.12);
+    bit.y = 24 + (i % 4) * 8;
+    bit.age = 0;
+    bit.life = 1.1 + (i % 3) * 0.15;
+    bit.vy = 46 + (i % 5) * 8;
+    bit.color = colors[i % colors.length];
+  }
+  wake(1400);
 }
 
 function refreshBath() {
@@ -2333,7 +2457,9 @@ function refreshBath() {
   statusAt = now;
   let count = 0;
   for (const sud of suds) if (sud.on) count += 1;
-  const text = `Scrub ${Math.round(bath.scrub * 100)}% · Suds ${count}`;
+  const text = bath.drying
+    ? `Scrub ${Math.round(bath.scrub * 100)}% · Towel ${Math.round(bath.dry * 100)}%`
+    : `Scrub ${Math.round(bath.scrub * 100)}% · Suds ${count}`;
   if (node.textContent !== text) node.textContent = text;
 }
 
@@ -2348,6 +2474,7 @@ function fillView(now) {
   view.decor = state.decor;
   view.decorKey = [state.decor.rug, state.decor.plant, state.decor.lamp, state.decor.poster, state.decor.bed, state.decor.perch, state.decor.wall].join(",");
   view.hasFood = !!(state.owned.kibble || state.owned.stew || state.owned.fish || state.owned.biscuit || state.owned.broth);
+  view.waterLow = !!(pet && pet.needs.thirst < 35);
   view.sign = draft.species === "cat" ? "Whisker Shelter" : "Clover Kennel";
   view.petX = layout.petX;
   view.petY = layout.petY;
@@ -2357,20 +2484,29 @@ function fillView(now) {
   view.waterY = layout.water.y;
   view.pet = pet;
   view.anim = anim;
-  view.petScale = layout.scale * (breed ? breed.size : 1);
+  const lift = anim ? Math.max(0, layout.petY - anim.y) : 0;
+  const depth = Math.max(0.82, Math.min(1.04, 1 - lift / 260));
+  view.petScale = layout.scale * (breed ? breed.size : 1) * depth;
   view.now = now;
   view.debugZones = debugZones;
-  view.hidePet = mode.name === "walk";
+  view.artGen = artGeneration();
+  view.hidePet = mode.name === "walk" && !mode.walk?.running;
+  if (anim) {
+    if (mode.name === "bath" && bath && !bath.drying) anim.wet = bath.rinsed ? 1 : 0.55;
+    else if (mode.name === "bath" && bath && bath.drying) anim.wet = Math.max(0, 1 - bath.dry);
+  }
   const fx = view.fx;
   fx.suds = mode.name === "bath" ? suds : null;
   fx.sparkles = sparkles;
+  fx.confetti = confetti;
   fx.ball = action && action.type === "toss" ? ballFx : null;
   fx.laser = laser.on ? laser : null;
   fx.feather = feather.on ? feather : null;
   fx.rope = rope.on ? rope : null;
   fx.brush = mode.name === "brush" && pointerDown ? brushFx : null;
-  fx.path = mode.name === "walk" ? (mode.walk ? mode.walk.pts : route) : null;
-  fx.token = mode.name === "walk" && mode.walk && mode.walk.running ? token : null;
+  const walking = mode.name === "walk" && mode.walk?.running;
+  fx.path = mode.name === "walk" && !walking ? route : null;
+  fx.token = null;
   fx.agRadius = 0;
   if (mode.name === "contest" && mode.kind === "agility" && mode.ag && !mode.ag.resolved) {
     const span = mode.ag.center - mode.ag.start || 1;
@@ -2382,7 +2518,7 @@ function fillView(now) {
 function backdrop() {
   if (mode.name === "kennel") return "kennel";
   if (mode.name === "bath") return "bath";
-  if (mode.name === "walk") return "map";
+  if (mode.name === "walk") return mode.walk?.running ? "yard" : "map";
   if (mode.name === "play") return "yard";
   if (mode.name === "contest" && mode.kind === "disc") return "meadow";
   if (mode.name === "contest") return "ring";
@@ -2406,6 +2542,7 @@ function isBusy() {
   if (bath?.rinsing) return true;
   if (anim?.holdUntil && performance.now() < anim.holdUntil) return true;
   for (const bit of sparkles) if (bit.on) return true;
+  for (const bit of confetti) if (bit.on) return true;
   if (anim && (Math.abs(anim.x - anim.tx) > 1.5 || Math.abs(anim.y - anim.ty) > 1.5)) return true;
   return false;
 }

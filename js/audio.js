@@ -17,6 +17,10 @@ const PRESETS = {
   sad: [210, 0.12, 0.03],
   coin: [880, 0.07, 0.03],
   splash: [360, 0.08, 0.03],
+  purr: [140, 0.16, 0.028],
+  munch: [240, 0.06, 0.03],
+  brush: [480, 0.04, 0.022],
+  towel: [300, 0.05, 0.022],
 };
 
 function blip(a, freq, when, dur, gain) {
@@ -43,6 +47,10 @@ export function play(name, enabled) {
     blip(a, preset[0], t, preset[1], preset[2]);
     if (name === "chime" || name === "coin" || name === "happy") {
       blip(a, preset[0] * 1.25, t + 0.07, preset[1], preset[2] * 0.8);
+    } else if (name === "purr") {
+      blip(a, preset[0] * 1.5, t + 0.05, 0.12, preset[2] * 0.7);
+    } else if (name === "munch") {
+      blip(a, preset[0] * 0.8, t + 0.05, 0.05, preset[2] * 0.8);
     }
   } catch {
     /* audio is optional */
