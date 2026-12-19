@@ -385,6 +385,7 @@ function enterKennel() {
   setDock(null);
   if (!preview || preview.breed !== draft.breed || preview.coat !== draft.coat) rebuildPreview();
   renderKennel();
+  dom.kennel.scrollTop = 0;
   positionPet(true);
   syncAll();
   dom.nav.hidden = state.pets.length === 0;
@@ -543,8 +544,9 @@ function renderKennel() {
       onclick: () => setSpecies(species),
     }));
   }
+  tabs.classList.add("kennel-tabs");
   root.append(tabs);
-  const list = el("div", { class: "stack" });
+  const list = el("div", { class: "breed-grid" });
   for (const breed of BREEDS) {
     if (breed.species !== draft.species) continue;
     const pick = el("button", {
@@ -623,6 +625,7 @@ function setSpecies(species) {
   }
   rebuildPreview();
   renderKennel();
+  dom.kennel.scrollTop = 0;
   syncAll();
   wake(300);
 }

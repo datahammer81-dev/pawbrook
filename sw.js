@@ -1,5 +1,5 @@
 /* Relative cache so Pawbrook works on a GitHub Pages subpath. */
-const CACHE = "pawbrook-v3";
+const CACHE = "pawbrook-v4";
 const BASE = new URL("./", self.location);
 
 const ASSETS = [
@@ -22,11 +22,22 @@ const ASSETS = [
   "assets/pets/river.webp",
   "assets/pets/dusk.webp",
   "assets/pets/meadow.webp",
+  "assets/pets/corgi.webp",
+  "assets/pets/husky.webp",
+  "assets/pets/pug.webp",
+  "assets/pets/beagle.webp",
+  "assets/pets/poodle.webp",
+  "assets/pets/dalmatian.webp",
   "assets/pets/lantern.webp",
   "assets/pets/ink.webp",
   "assets/pets/pebble.webp",
   "assets/pets/moss.webp",
   "assets/pets/stripe.webp",
+  "assets/pets/calico.webp",
+  "assets/pets/siamese.webp",
+  "assets/pets/rusblue.webp",
+  "assets/pets/ragdoll.webp",
+  "assets/pets/tortie.webp",
   "assets/scenes/bg-home.webp",
   "assets/scenes/bg-bath.webp",
   "assets/scenes/bg-park.webp",

@@ -11,7 +11,9 @@ const SPRITE_H = 198;
 
 const PAW_X = {
   butter: 0.497, pocket: 0.479, cloud: 0.479, river: 0.448, dusk: 0.461, meadow: 0.456,
+  corgi: 0.444, husky: 0.455, pug: 0.505, beagle: 0.477, poodle: 0.463, dalmatian: 0.473,
   lantern: 0.467, ink: 0.566, pebble: 0.525, moss: 0.486, stripe: 0.531,
+  calico: 0.548, siamese: 0.588, rusblue: 0.537, ragdoll: 0.548, tortie: 0.545,
 };
 
 const WEAR = {
@@ -21,11 +23,22 @@ const WEAR = {
   river: { hatX: 0.513, hatY: 0.078, neckX: 0.512, neckY: 0.430, bowX: 0.40, bowY: 0.185 },
   dusk: { hatX: 0.542, hatY: 0.112, neckX: 0.548, neckY: 0.400, bowX: 0.42, bowY: 0.160 },
   meadow: { hatX: 0.502, hatY: 0.132, neckX: 0.504, neckY: 0.448, bowX: 0.38, bowY: 0.200 },
+  corgi: { hatX: 0.548, hatY: 0.058, neckX: 0.530, neckY: 0.400, bowX: 0.42, bowY: 0.090 },
+  husky: { hatX: 0.548, hatY: 0.052, neckX: 0.545, neckY: 0.392, bowX: 0.43, bowY: 0.088 },
+  pug: { hatX: 0.600, hatY: 0.046, neckX: 0.590, neckY: 0.378, bowX: 0.48, bowY: 0.082 },
+  beagle: { hatX: 0.548, hatY: 0.055, neckX: 0.540, neckY: 0.392, bowX: 0.42, bowY: 0.092 },
+  poodle: { hatX: 0.530, hatY: 0.040, neckX: 0.520, neckY: 0.400, bowX: 0.40, bowY: 0.090 },
+  dalmatian: { hatX: 0.530, hatY: 0.046, neckX: 0.520, neckY: 0.378, bowX: 0.41, bowY: 0.084 },
   lantern: { hatX: 0.571, hatY: 0.108, neckX: 0.582, neckY: 0.392, bowX: 0.46, bowY: 0.150 },
   ink: { hatX: 0.782, hatY: 0.112, neckX: 0.786, neckY: 0.400, bowX: 0.68, bowY: 0.155 },
   pebble: { hatX: 0.713, hatY: 0.128, neckX: 0.708, neckY: 0.430, bowX: 0.60, bowY: 0.175 },
   moss: { hatX: 0.251, hatY: 0.112, neckX: 0.258, neckY: 0.408, bowX: 0.16, bowY: 0.155 },
   stripe: { hatX: 0.448, hatY: 0.112, neckX: 0.438, neckY: 0.398, bowX: 0.34, bowY: 0.155 },
+  calico: { hatX: 0.748, hatY: 0.048, neckX: 0.760, neckY: 0.392, bowX: 0.64, bowY: 0.086 },
+  siamese: { hatX: 0.786, hatY: 0.040, neckX: 0.790, neckY: 0.378, bowX: 0.68, bowY: 0.080 },
+  rusblue: { hatX: 0.736, hatY: 0.044, neckX: 0.748, neckY: 0.392, bowX: 0.63, bowY: 0.084 },
+  ragdoll: { hatX: 0.742, hatY: 0.052, neckX: 0.750, neckY: 0.408, bowX: 0.63, bowY: 0.092 },
+  tortie: { hatX: 0.708, hatY: 0.050, neckX: 0.720, neckY: 0.400, bowX: 0.60, bowY: 0.088 },
 };
 
 let cacheCanvas = null;

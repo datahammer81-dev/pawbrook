@@ -1,6 +1,11 @@
 /** Illustrated pet and scene images. Paths stay relative for GitHub Pages. */
 
-const PETS = ["butter", "pocket", "cloud", "river", "dusk", "meadow", "lantern", "ink", "pebble", "moss", "stripe"];
+const PETS = [
+  "butter", "pocket", "cloud", "river", "dusk", "meadow",
+  "corgi", "husky", "pug", "beagle", "poodle", "dalmatian",
+  "lantern", "ink", "pebble", "moss", "stripe",
+  "calico", "siamese", "rusblue", "ragdoll", "tortie",
+];
 const SCENES = ["bg-home", "bg-bath", "bg-park", "bg-contest"];
 
 const images = new Map();

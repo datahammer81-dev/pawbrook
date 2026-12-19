@@ -18,7 +18,7 @@ The house is saved on the device (`localStorage`, with an IndexedDB copy). More 
 
 ## What is in the house
 
-- Clover Kennel and Whisker Shelter: six dog breeds and five cat types, coats, names, and personalities. Up to four pets. The pets and rooms use the painted Pawbrook art pack.
+- Clover Kennel and Whisker Shelter: twelve dog breeds and ten cat types, coats, names, and personalities. Up to four pets. The pets and rooms use the painted Pawbrook art pack.
 - A room where the pet reacts to strokes, ear scratches, and belly rubs.
 - Hunger, thirst, cleanliness, happiness, and energy, which change from the clock even while the app is closed.
 - Food, water, brushing, and a bath you soap, scrub, and rinse.
